@@ -1,0 +1,7 @@
+#!/usr/bin/env sh
+# Prefer pnpm when available (this repo uses pnpm). Fall back to npm.
+if command -v pnpm >/dev/null 2>&1; then
+	pnpm install || true
+else
+	npm install || true
+fi

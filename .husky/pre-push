@@ -1,0 +1,12 @@
+#!/usr/bin/env sh
+echo "Running pre-push checks..."
+
+# Run typecheck before pushing
+echo "Checking TypeScript types..."
+npx tsc --noEmit
+
+# Run linting with strict mode
+echo "Running ESLint..."
+npx eslint src --max-warnings=0
+
+echo "Pre-push checks passed!"

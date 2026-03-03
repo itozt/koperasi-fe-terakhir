@@ -1,0 +1,42 @@
+export const SUPPLIER_SEED_DATA = [
+  {
+    id: 1,
+    code: 'SUPP-001',
+    name: 'PT Indofood Sukses Makmur',
+    email: 'sales@indofood.com',
+    phone: '021-9876543',
+    address: 'Jl. Jendral Sudirman Kav 76-78, Jakarta',
+  },
+  {
+    id: 2,
+    code: 'SUPP-002',
+    name: 'CV Mitra Teknologi',
+    email: 'support@mitratoknologi.com',
+    phone: '021-5555555',
+    address: 'Jl. Gatsu No. 10, Jakarta',
+  },
+  {
+    id: 3,
+    code: 'SUPP-003',
+    name: 'Toko Besi Baja Kuat',
+    email: 'admin@besibaja.com',
+    phone: '022-1234567',
+    address: 'Jl. Soekarno Hatta No. 88, Bandung',
+  },
+  {
+    id: 4,
+    code: 'SUPP-004',
+    name: 'PLN (Persero)',
+    email: 'pln123@pln.co.id',
+    phone: '123',
+    address: 'Jl. Trunojoyo Blok M-I/135, Jakarta',
+  },
+  {
+    id: 5,
+    code: 'SUPP-005',
+    name: 'Telkom Indonesia',
+    email: 'cs@telkom.co.id',
+    phone: '147',
+    address: 'Jl. Japati No. 1, Bandung',
+  },
+];

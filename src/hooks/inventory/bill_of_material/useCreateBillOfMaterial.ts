@@ -1,0 +1,51 @@
+import { useMutation } from '@tanstack/react-query';
+import { AxiosError } from 'axios';
+
+import { getTenantToken } from '@/lib/auth-utils';
+import { useRefreshToken } from '@/hooks/auth/useRefreshToken';
+
+import { BillOfMaterialProperty } from '@/helpers/utils/inventory/bill_of_materials';
+import AxiosService from '@/services/axiosService';
+
+export const useCreateBillOfMaterial = () => {
+  const { data: refreshToken } = useRefreshToken();
+  return useMutation({
+    mutationKey: ['createBillOfMaterial'],
+    mutationFn: async (data: BillOfMaterialProperty) => {
+      let token = getTenantToken();
+
+      try {
+        const response = await AxiosService.AxiosServiceInventory.post(
+          'bom',
+          data,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          },
+        );
+        return response.data;
+      } catch (error: unknown) {
+        // If 401 Unauthorized, try refreshing the token and retry the request
+        const axiosError = error as AxiosError;
+        if (axiosError.response?.status === 401) {
+          await refreshToken();
+          token = getTenantToken();
+
+          const retryResponse = await AxiosService.AxiosServiceInventory.post(
+            'bom',
+            data,
+            {
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+            },
+          );
+          return retryResponse.data;
+        }
+
+        throw new Error('Error creating Warehouse');
+      }
+    },
+  });
+};

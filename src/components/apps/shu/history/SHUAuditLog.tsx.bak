@@ -1,0 +1,487 @@
+'use client';
+
+import React, { useState, useMemo } from 'react';
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
+
+type AuditAction =
+  | 'perhitungan'
+  | 'distribusi'
+  | 'konfigurasi'
+  | 'pembayaran'
+  | 'audit';
+
+interface AuditLogEntry {
+  id: string;
+  timestamp: string;
+  user: string;
+  action: AuditAction;
+  description: string;
+  year: string;
+}
+
+const actionLabels: Record<AuditAction, string> = {
+  perhitungan: 'Perhitungan',
+  distribusi: 'Distribusi',
+  konfigurasi: 'Konfigurasi',
+  pembayaran: 'Pembayaran',
+  audit: 'Audit',
+};
+
+const actionColors: Record<AuditAction, string> = {
+  perhitungan: 'bg-blue-500',
+  distribusi: 'bg-green-500',
+  konfigurasi: 'bg-orange-500',
+  pembayaran: 'bg-purple-500',
+  audit: 'bg-gray-500',
+};
+
+const actionBadgeVariants: Record<
+  AuditAction,
+  'info' | 'success' | 'warning' | 'default' | 'secondary'
+> = {
+  perhitungan: 'info',
+  distribusi: 'success',
+  konfigurasi: 'warning',
+  pembayaran: 'default',
+  audit: 'secondary',
+};
+
+const mockAuditData: AuditLogEntry[] = [
+  {
+    id: 'LOG-001',
+    timestamp: '2024-12-28 14:30:00',
+    user: 'Admin Utama',
+    action: 'perhitungan',
+    description: 'Menghitung SHU tahun buku 2024',
+    year: '2024',
+  },
+  {
+    id: 'LOG-002',
+    timestamp: '2024-12-28 15:00:00',
+    user: 'Admin Utama',
+    action: 'konfigurasi',
+    description:
+      'Mengubah konfigurasi alokasi Dana Cadangan dari 20% menjadi 25%',
+    year: '2024',
+  },
+  {
+    id: 'LOG-003',
+    timestamp: '2024-12-28 15:15:00',
+    user: 'Admin Utama',
+    action: 'perhitungan',
+    description:
+      'Menghitung ulang SHU tahun buku 2024 setelah perubahan konfigurasi',
+    year: '2024',
+  },
+  {
+    id: 'LOG-004',
+    timestamp: '2024-12-29 09:00:00',
+    user: 'Ketua Pengurus',
+    action: 'audit',
+    description: 'Mereview hasil perhitungan SHU 2024',
+    year: '2024',
+  },
+  {
+    id: 'LOG-005',
+    timestamp: '2024-12-29 10:30:00',
+    user: 'Ketua Pengurus',
+    action: 'perhitungan',
+    description: 'Mengunci perhitungan SHU 2024',
+    year: '2024',
+  },
+  {
+    id: 'LOG-006',
+    timestamp: '2024-12-30 08:00:00',
+    user: 'Admin Utama',
+    action: 'distribusi',
+    description: 'Memproses distribusi SHU untuk 150 anggota',
+    year: '2024',
+  },
+  {
+    id: 'LOG-007',
+    timestamp: '2024-12-30 09:00:00',
+    user: 'Bendahara',
+    action: 'pembayaran',
+    description: 'Membayar SHU anggota A-001 Budi Santoso sebesar Rp 2.125.000',
+    year: '2024',
+  },
+  {
+    id: 'LOG-008',
+    timestamp: '2024-12-30 09:15:00',
+    user: 'Bendahara',
+    action: 'pembayaran',
+    description: 'Membayar SHU anggota A-002 Siti Rahayu sebesar Rp 2.465.000',
+    year: '2024',
+  },
+  {
+    id: 'LOG-009',
+    timestamp: '2024-12-30 09:30:00',
+    user: 'Bendahara',
+    action: 'pembayaran',
+    description:
+      'Membayar SHU anggota A-003 Ahmad Hidayat sebesar Rp 1.759.000',
+    year: '2024',
+  },
+  {
+    id: 'LOG-010',
+    timestamp: '2024-12-30 09:45:00',
+    user: 'Bendahara',
+    action: 'pembayaran',
+    description: 'Membayar SHU anggota A-004 Dewi Lestari sebesar Rp 3.338.000',
+    year: '2024',
+  },
+  {
+    id: 'LOG-011',
+    timestamp: '2024-12-30 10:00:00',
+    user: 'Bendahara',
+    action: 'pembayaran',
+    description: 'Membayar SHU anggota A-005 Eko Prasetyo sebesar Rp 1.700.000',
+    year: '2024',
+  },
+  {
+    id: 'LOG-012',
+    timestamp: '2024-12-31 16:00:00',
+    user: 'Admin Utama',
+    action: 'audit',
+    description: 'Menyelesaikan proses distribusi SHU 2024',
+    year: '2024',
+  },
+  {
+    id: 'LOG-013',
+    timestamp: '2023-12-27 14:00:00',
+    user: 'Admin Utama',
+    action: 'perhitungan',
+    description: 'Menghitung SHU tahun buku 2023',
+    year: '2023',
+  },
+  {
+    id: 'LOG-014',
+    timestamp: '2023-12-28 09:00:00',
+    user: 'Ketua Pengurus',
+    action: 'perhitungan',
+    description: 'Mengunci perhitungan SHU 2023',
+    year: '2023',
+  },
+  {
+    id: 'LOG-015',
+    timestamp: '2023-12-29 08:00:00',
+    user: 'Admin Utama',
+    action: 'distribusi',
+    description: 'Memproses distribusi SHU 2023 untuk 142 anggota',
+    year: '2023',
+  },
+  {
+    id: 'LOG-016',
+    timestamp: '2023-12-29 10:00:00',
+    user: 'Bendahara',
+    action: 'pembayaran',
+    description: 'Memproses pembayaran massal SHU 2023',
+    year: '2023',
+  },
+  {
+    id: 'LOG-017',
+    timestamp: '2023-12-30 16:00:00',
+    user: 'Admin Utama',
+    action: 'audit',
+    description: 'Menyelesaikan proses distribusi SHU 2023',
+    year: '2023',
+  },
+  {
+    id: 'LOG-018',
+    timestamp: '2023-06-15 10:00:00',
+    user: 'Admin Utama',
+    action: 'konfigurasi',
+    description: 'Mengubah konfigurasi alokasi Jasa Modal dari 25% menjadi 20%',
+    year: '2023',
+  },
+];
+
+const ITEMS_PER_PAGE = 10;
+
+export default function SHUAuditLog() {
+  const [filterYear, setFilterYear] = useState('semua');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const filteredData = useMemo(() => {
+    let data = [...mockAuditData];
+
+    if (filterYear !== 'semua') {
+      data = data.filter(entry => entry.year === filterYear);
+    }
+
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      data = data.filter(
+        entry =>
+          entry.description.toLowerCase().includes(query) ||
+          entry.user.toLowerCase().includes(query) ||
+          entry.action.toLowerCase().includes(query),
+      );
+    }
+
+    // Sort by timestamp descending
+    data.sort(
+      (a, b) =>
+        new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+    );
+
+    return data;
+  }, [filterYear, searchQuery]);
+
+  const totalPages = Math.ceil(filteredData.length / ITEMS_PER_PAGE);
+  const paginatedData = filteredData.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE,
+  );
+
+  // Reset page when filters change
+  React.useEffect(() => {
+    setCurrentPage(1);
+  }, [filterYear, searchQuery]);
+
+  return (
+    <div className='space-y-6'>
+      <div>
+        <h1 className='text-2xl font-bold text-stone-900 dark:text-stone-100'>
+          Riwayat Aktivitas SHU
+        </h1>
+        <p className='text-sm text-stone-500 dark:text-stone-400'>
+          Log audit semua aktivitas terkait perhitungan dan distribusi SHU
+        </p>
+      </div>
+
+      {/* Filters */}
+      <Card>
+        <CardContent className='pt-6'>
+          <div className='flex flex-col gap-4 sm:flex-row sm:items-end'>
+            <div className='flex-1'>
+              <label className='text-sm font-medium text-stone-700 dark:text-stone-300 mb-1.5 block'>
+                Cari Aktivitas
+              </label>
+              <Input
+                placeholder='Cari berdasarkan keterangan, pengguna, atau aksi...'
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+              />
+            </div>
+            <div className='w-full sm:w-[160px]'>
+              <label className='text-sm font-medium text-stone-700 dark:text-stone-300 mb-1.5 block'>
+                Tahun
+              </label>
+              <Select value={filterYear} onValueChange={setFilterYear}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='semua'>Semua Tahun</SelectItem>
+                  <SelectItem value='2024'>2024</SelectItem>
+                  <SelectItem value='2023'>2023</SelectItem>
+                  <SelectItem value='2022'>2022</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Audit Log Table with Timeline */}
+      <Card>
+        <CardHeader>
+          <CardTitle className='text-base'>
+            Log Aktivitas
+            <Badge variant='secondary' className='ml-2'>
+              {filteredData.length} entri
+            </Badge>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className='relative'>
+            {paginatedData.length === 0 ? (
+              <div className='text-center py-12 text-stone-500 dark:text-stone-400'>
+                Tidak ada data yang sesuai dengan filter
+              </div>
+            ) : (
+              <div className='space-y-0'>
+                {paginatedData.map((entry, idx) => (
+                  <div key={entry.id} className='flex gap-4'>
+                    {/* Timeline visual */}
+                    <div className='flex flex-col items-center w-6 shrink-0'>
+                      <div
+                        className={cn(
+                          'w-3 h-3 rounded-full mt-1.5 shrink-0 ring-2 ring-white dark:ring-stone-950',
+                          actionColors[entry.action],
+                        )}
+                      />
+                      {idx < paginatedData.length - 1 && (
+                        <div className='w-0.5 flex-1 bg-stone-200 dark:bg-stone-700 my-1' />
+                      )}
+                    </div>
+
+                    {/* Content */}
+                    <div className='flex-1 pb-6'>
+                      <div className='flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between'>
+                        <div className='space-y-1'>
+                          <div className='flex items-center gap-2 flex-wrap'>
+                            <Badge
+                              variant={actionBadgeVariants[entry.action]}
+                              className='text-[10px]'
+                            >
+                              {actionLabels[entry.action]}
+                            </Badge>
+                            <span className='text-xs text-stone-500 dark:text-stone-400'>
+                              {entry.user}
+                            </span>
+                          </div>
+                          <p className='text-sm text-stone-800 dark:text-stone-200'>
+                            {entry.description}
+                          </p>
+                        </div>
+                        <span className='text-xs text-stone-400 dark:text-stone-500 font-mono whitespace-nowrap mt-1 sm:mt-0'>
+                          {entry.timestamp}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className='flex items-center justify-between mt-6 pt-4 border-t'>
+              <p className='text-sm text-stone-500 dark:text-stone-400'>
+                Menampilkan {(currentPage - 1) * ITEMS_PER_PAGE + 1}-
+                {Math.min(currentPage * ITEMS_PER_PAGE, filteredData.length)}{' '}
+                dari {filteredData.length} entri
+              </p>
+              <div className='flex items-center gap-2'>
+                <Button
+                  variant='outline'
+                  size='sm'
+                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                >
+                  Sebelumnya
+                </Button>
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                  page => (
+                    <Button
+                      key={page}
+                      variant={page === currentPage ? 'default' : 'outline'}
+                      size='sm'
+                      onClick={() => setCurrentPage(page)}
+                      className='w-8 h-8 p-0'
+                    >
+                      {page}
+                    </Button>
+                  ),
+                )}
+                <Button
+                  variant='outline'
+                  size='sm'
+                  onClick={() =>
+                    setCurrentPage(p => Math.min(totalPages, p + 1))
+                  }
+                  disabled={currentPage === totalPages}
+                >
+                  Selanjutnya
+                </Button>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Summary Cards */}
+      <div className='grid grid-cols-1 md:grid-cols-4 gap-4'>
+        <Card>
+          <CardContent className='pt-6'>
+            <div className='flex items-center gap-3'>
+              <div className='w-3 h-3 rounded-full bg-blue-500' />
+              <div>
+                <p className='text-xs text-stone-500 dark:text-stone-400'>
+                  Perhitungan
+                </p>
+                <p className='text-lg font-bold text-stone-900 dark:text-stone-100'>
+                  {mockAuditData.filter(e => e.action === 'perhitungan').length}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className='pt-6'>
+            <div className='flex items-center gap-3'>
+              <div className='w-3 h-3 rounded-full bg-green-500' />
+              <div>
+                <p className='text-xs text-stone-500 dark:text-stone-400'>
+                  Distribusi
+                </p>
+                <p className='text-lg font-bold text-stone-900 dark:text-stone-100'>
+                  {mockAuditData.filter(e => e.action === 'distribusi').length}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className='pt-6'>
+            <div className='flex items-center gap-3'>
+              <div className='w-3 h-3 rounded-full bg-purple-500' />
+              <div>
+                <p className='text-xs text-stone-500 dark:text-stone-400'>
+                  Pembayaran
+                </p>
+                <p className='text-lg font-bold text-stone-900 dark:text-stone-100'>
+                  {mockAuditData.filter(e => e.action === 'pembayaran').length}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className='pt-6'>
+            <div className='flex items-center gap-3'>
+              <div className='w-3 h-3 rounded-full bg-orange-500' />
+              <div>
+                <p className='text-xs text-stone-500 dark:text-stone-400'>
+                  Konfigurasi
+                </p>
+                <p className='text-lg font-bold text-stone-900 dark:text-stone-100'>
+                  {mockAuditData.filter(e => e.action === 'konfigurasi').length}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,598 @@
+'use client';
+
+import React, { useState } from 'react';
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { cn } from '@/lib/utils';
+import { SHUComparisonReport } from './SHUComparisonReport';
+import { SHUSlipPrint } from './SHUSlipPrint';
+
+function formatRupiah(amount: number): string {
+  return new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
+
+const incomeStatementData = {
+  pendapatan: [
+    { label: 'Pendapatan Bunga Pinjaman', amount: 185000000 },
+    { label: 'Pendapatan Administrasi', amount: 12500000 },
+    { label: 'Pendapatan Denda', amount: 3200000 },
+    { label: 'Pendapatan Lain-lain', amount: 8800000 },
+  ],
+  beban: [
+    { label: 'Beban Bunga Simpanan', amount: 22000000 },
+    { label: 'Beban Operasional', amount: 15500000 },
+    { label: 'Beban Gaji Karyawan', amount: 9200000 },
+    { label: 'Beban Penyusutan', amount: 3800000 },
+    { label: 'Beban Lain-lain', amount: 1500000 },
+  ],
+  pajak: 0,
+};
+
+const totalPendapatan = incomeStatementData.pendapatan.reduce(
+  (sum, i) => sum + i.amount,
+  0,
+);
+const totalBeban = incomeStatementData.beban.reduce(
+  (sum, i) => sum + i.amount,
+  0,
+);
+const shuBruto = totalPendapatan - totalBeban;
+const shuNeto = shuBruto - incomeStatementData.pajak;
+
+const memberDistributionData = [
+  {
+    id: 'A-001',
+    nama: 'Budi Santoso',
+    simpanan: 15000000,
+    pinjaman: 25000000,
+    jma: 1250000,
+    jua: 875000,
+    totalShu: 2125000,
+  },
+  {
+    id: 'A-002',
+    nama: 'Siti Rahayu',
+    simpanan: 22000000,
+    pinjaman: 18000000,
+    jma: 1835000,
+    jua: 630000,
+    totalShu: 2465000,
+  },
+  {
+    id: 'A-003',
+    nama: 'Ahmad Hidayat',
+    simpanan: 8500000,
+    pinjaman: 30000000,
+    jma: 709000,
+    jua: 1050000,
+    totalShu: 1759000,
+  },
+  {
+    id: 'A-004',
+    nama: 'Dewi Lestari',
+    simpanan: 35000000,
+    pinjaman: 12000000,
+    jma: 2918000,
+    jua: 420000,
+    totalShu: 3338000,
+  },
+  {
+    id: 'A-005',
+    nama: 'Eko Prasetyo',
+    simpanan: 12000000,
+    pinjaman: 20000000,
+    jma: 1000000,
+    jua: 700000,
+    totalShu: 1700000,
+  },
+];
+
+const alokasiDanaData = [
+  {
+    label: 'Dana Cadangan',
+    persen: 25,
+    amount: 39375000,
+    color: 'bg-blue-500',
+  },
+  {
+    label: 'Jasa Modal (JMA)',
+    persen: 20,
+    amount: 31500000,
+    color: 'bg-green-500',
+  },
+  {
+    label: 'Jasa Usaha (JUA)',
+    persen: 25,
+    amount: 39375000,
+    color: 'bg-emerald-500',
+  },
+  {
+    label: 'Dana Pengurus',
+    persen: 10,
+    amount: 15750000,
+    color: 'bg-orange-500',
+  },
+  {
+    label: 'Dana Karyawan',
+    persen: 5,
+    amount: 7875000,
+    color: 'bg-yellow-500',
+  },
+  {
+    label: 'Dana Pendidikan',
+    persen: 5,
+    amount: 7875000,
+    color: 'bg-purple-500',
+  },
+  { label: 'Dana Sosial', persen: 5, amount: 7875000, color: 'bg-pink-500' },
+  {
+    label: 'Dana Pembangunan',
+    persen: 5,
+    amount: 7875000,
+    color: 'bg-red-500',
+  },
+];
+
+const slipMembers = [
+  { id: 'A-001', nama: 'Budi Santoso', jma: 1250000, jua: 875000 },
+  { id: 'A-002', nama: 'Siti Rahayu', jma: 1835000, jua: 630000 },
+  { id: 'A-003', nama: 'Ahmad Hidayat', jma: 709000, jua: 1050000 },
+  { id: 'A-004', nama: 'Dewi Lestari', jma: 2918000, jua: 420000 },
+  { id: 'A-005', nama: 'Eko Prasetyo', jma: 1000000, jua: 700000 },
+];
+
+export default function SHUReportsPage() {
+  const [selectedYear, setSelectedYear] = useState('2024');
+  const [selectedMember, setSelectedMember] = useState('A-001');
+
+  const currentMember = slipMembers.find(m => m.id === selectedMember);
+
+  return (
+    <div className='space-y-6'>
+      <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
+        <div>
+          <h1 className='text-2xl font-bold text-stone-900 dark:text-stone-100'>
+            Laporan SHU
+          </h1>
+          <p className='text-sm text-stone-500 dark:text-stone-400'>
+            Laporan dan dokumen terkait Sisa Hasil Usaha
+          </p>
+        </div>
+        <div className='flex items-center gap-3'>
+          <span className='text-sm font-medium text-stone-600 dark:text-stone-400'>
+            Tahun Buku:
+          </span>
+          <Select value={selectedYear} onValueChange={setSelectedYear}>
+            <SelectTrigger className='w-[120px]'>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value='2024'>2024</SelectItem>
+              <SelectItem value='2023'>2023</SelectItem>
+              <SelectItem value='2022'>2022</SelectItem>
+              <SelectItem value='2021'>2021</SelectItem>
+              <SelectItem value='2020'>2020</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <Tabs defaultValue='perhitungan' className='w-full'>
+        <TabsList className='grid w-full grid-cols-5'>
+          <TabsTrigger value='perhitungan'>Laporan Perhitungan</TabsTrigger>
+          <TabsTrigger value='distribusi'>Distribusi Anggota</TabsTrigger>
+          <TabsTrigger value='alokasi'>Alokasi Dana</TabsTrigger>
+          <TabsTrigger value='slip'>Slip SHU</TabsTrigger>
+          <TabsTrigger value='perbandingan'>Perbandingan Tahunan</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value='perhitungan'>
+          <Card>
+            <CardHeader className='text-center border-b'>
+              <p className='text-xs text-stone-500 uppercase tracking-widest'>
+                Laporan Perhitungan
+              </p>
+              <CardTitle className='text-lg font-bold'>
+                Laporan Perhitungan SHU Tahun Buku {selectedYear}
+              </CardTitle>
+              <CardDescription className='text-base font-semibold text-stone-700 dark:text-stone-300'>
+                KOPERASI SIMPAN PINJAM SEJAHTERA BERSAMA
+              </CardDescription>
+              <p className='text-xs text-stone-500'>
+                Badan Hukum No. 518/BH/PAD/62.71/XII/2015
+              </p>
+            </CardHeader>
+            <CardContent className='pt-6'>
+              <div className='mb-6'>
+                <h3 className='font-semibold text-stone-800 dark:text-stone-200 mb-2'>
+                  PENDAPATAN
+                </h3>
+                <Table>
+                  <TableBody>
+                    {incomeStatementData.pendapatan.map((item, idx) => (
+                      <TableRow key={idx}>
+                        <TableCell className='pl-8'>{item.label}</TableCell>
+                        <TableCell className='text-right font-mono'>
+                          {formatRupiah(item.amount)}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    <TableRow className='border-t-2 font-semibold bg-stone-50 dark:bg-stone-800'>
+                      <TableCell className='pl-4'>Total Pendapatan</TableCell>
+                      <TableCell className='text-right font-mono'>
+                        {formatRupiah(totalPendapatan)}
+                      </TableCell>
+                    </TableRow>
+                  </TableBody>
+                </Table>
+              </div>
+
+              <div className='mb-6'>
+                <h3 className='font-semibold text-stone-800 dark:text-stone-200 mb-2'>
+                  BEBAN
+                </h3>
+                <Table>
+                  <TableBody>
+                    {incomeStatementData.beban.map((item, idx) => (
+                      <TableRow key={idx}>
+                        <TableCell className='pl-8'>{item.label}</TableCell>
+                        <TableCell className='text-right font-mono'>
+                          {formatRupiah(item.amount)}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    <TableRow className='border-t-2 font-semibold bg-stone-50 dark:bg-stone-800'>
+                      <TableCell className='pl-4'>Total Beban</TableCell>
+                      <TableCell className='text-right font-mono'>
+                        {formatRupiah(totalBeban)}
+                      </TableCell>
+                    </TableRow>
+                  </TableBody>
+                </Table>
+              </div>
+
+              <div className='border-t-2 border-stone-300 dark:border-stone-600 pt-4 space-y-2'>
+                <div className='flex justify-between px-4'>
+                  <span className='font-semibold'>SHU Bruto</span>
+                  <span className='font-mono font-semibold'>
+                    {formatRupiah(shuBruto)}
+                  </span>
+                </div>
+                <div className='flex justify-between px-4'>
+                  <span>Pajak Penghasilan</span>
+                  <span className='font-mono'>
+                    {formatRupiah(incomeStatementData.pajak)}
+                  </span>
+                </div>
+                <div className='flex justify-between px-4 py-2 bg-orange-50 dark:bg-orange-950 rounded-lg'>
+                  <span className='font-bold text-orange-700 dark:text-orange-400'>
+                    SHU Neto
+                  </span>
+                  <span className='font-mono font-bold text-orange-700 dark:text-orange-400'>
+                    {formatRupiah(shuNeto)}
+                  </span>
+                </div>
+              </div>
+
+              <div className='flex gap-3 mt-6 pt-4 border-t'>
+                <Button
+                  variant='outline'
+                  onClick={() =>
+                    alert('Export PDF - fitur akan segera tersedia')
+                  }
+                >
+                  Export PDF
+                </Button>
+                <Button
+                  variant='outline'
+                  onClick={() =>
+                    alert('Export Excel - fitur akan segera tersedia')
+                  }
+                >
+                  Export Excel
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value='distribusi'>
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                Distribusi SHU Anggota - Tahun {selectedYear}
+              </CardTitle>
+              <CardDescription>
+                Rincian pembagian SHU untuk setiap anggota koperasi
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>No Anggota</TableHead>
+                    <TableHead>Nama</TableHead>
+                    <TableHead className='text-right'>Total Simpanan</TableHead>
+                    <TableHead className='text-right'>Total Pinjaman</TableHead>
+                    <TableHead className='text-right'>JMA</TableHead>
+                    <TableHead className='text-right'>JUA</TableHead>
+                    <TableHead className='text-right'>Total SHU</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {memberDistributionData.map(member => (
+                    <TableRow key={member.id}>
+                      <TableCell className='font-mono'>{member.id}</TableCell>
+                      <TableCell>{member.nama}</TableCell>
+                      <TableCell className='text-right font-mono'>
+                        {formatRupiah(member.simpanan)}
+                      </TableCell>
+                      <TableCell className='text-right font-mono'>
+                        {formatRupiah(member.pinjaman)}
+                      </TableCell>
+                      <TableCell className='text-right font-mono'>
+                        {formatRupiah(member.jma)}
+                      </TableCell>
+                      <TableCell className='text-right font-mono'>
+                        {formatRupiah(member.jua)}
+                      </TableCell>
+                      <TableCell className='text-right font-mono font-semibold'>
+                        {formatRupiah(member.totalShu)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+
+              <div className='flex items-center justify-between mt-4 pt-4 border-t'>
+                <a
+                  href='/shu/distribution'
+                  className='text-sm font-medium text-orange-600 hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-300 underline'
+                >
+                  Lihat Selengkapnya &rarr;
+                </a>
+                <div className='flex gap-3'>
+                  <Button
+                    variant='outline'
+                    onClick={() =>
+                      alert('Export PDF - fitur akan segera tersedia')
+                    }
+                  >
+                    Export PDF
+                  </Button>
+                  <Button
+                    variant='outline'
+                    onClick={() =>
+                      alert('Export Excel - fitur akan segera tersedia')
+                    }
+                  >
+                    Export Excel
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value='alokasi'>
+          <Card>
+            <CardHeader>
+              <CardTitle>Alokasi Dana SHU - Tahun {selectedYear}</CardTitle>
+              <CardDescription>
+                Pembagian alokasi dari total SHU Neto sebesar{' '}
+                {formatRupiah(shuNeto)}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className='grid grid-cols-1 lg:grid-cols-2 gap-6'>
+                <div>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Alokasi</TableHead>
+                        <TableHead className='text-center'>
+                          Persentase
+                        </TableHead>
+                        <TableHead className='text-right'>Jumlah</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {alokasiDanaData.map((item, idx) => (
+                        <TableRow key={idx}>
+                          <TableCell>
+                            <div className='flex items-center gap-2'>
+                              <span
+                                className={cn(
+                                  'w-3 h-3 rounded-full shrink-0',
+                                  item.color,
+                                )}
+                              />
+                              {item.label}
+                            </div>
+                          </TableCell>
+                          <TableCell className='text-center'>
+                            {item.persen}%
+                          </TableCell>
+                          <TableCell className='text-right font-mono'>
+                            {formatRupiah(item.amount)}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                      <TableRow className='border-t-2 font-bold bg-stone-50 dark:bg-stone-800'>
+                        <TableCell>Total</TableCell>
+                        <TableCell className='text-center'>100%</TableCell>
+                        <TableCell className='text-right font-mono'>
+                          {formatRupiah(157500000)}
+                        </TableCell>
+                      </TableRow>
+                    </TableBody>
+                  </Table>
+                </div>
+
+                <div className='space-y-3'>
+                  <h4 className='text-sm font-semibold text-stone-700 dark:text-stone-300 mb-4'>
+                    Visualisasi Alokasi
+                  </h4>
+                  {alokasiDanaData.map((item, idx) => (
+                    <div key={idx} className='space-y-1'>
+                      <div className='flex items-center justify-between text-sm'>
+                        <span className='text-stone-600 dark:text-stone-400'>
+                          {item.label}
+                        </span>
+                        <span className='font-mono text-stone-700 dark:text-stone-300'>
+                          {item.persen}%
+                        </span>
+                      </div>
+                      <div className='w-full h-6 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden'>
+                        <div
+                          className={cn(
+                            'h-full rounded-full transition-all duration-500',
+                            item.color,
+                          )}
+                          style={{ width: `${item.persen}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+
+                  <div className='mt-6'>
+                    <h4 className='text-sm font-semibold text-stone-700 dark:text-stone-300 mb-2'>
+                      Komposisi Total
+                    </h4>
+                    <div className='w-full h-10 rounded-lg overflow-hidden flex'>
+                      {alokasiDanaData.map((item, idx) => (
+                        <div
+                          key={idx}
+                          className={cn('h-full transition-all', item.color)}
+                          style={{ width: `${item.persen}%` }}
+                          title={`${item.label}: ${item.persen}%`}
+                        />
+                      ))}
+                    </div>
+                    <div className='flex flex-wrap gap-3 mt-3'>
+                      {alokasiDanaData.map((item, idx) => (
+                        <div
+                          key={idx}
+                          className='flex items-center gap-1.5 text-xs text-stone-600 dark:text-stone-400'
+                        >
+                          <span
+                            className={cn(
+                              'w-2.5 h-2.5 rounded-full',
+                              item.color,
+                            )}
+                          />
+                          {item.label}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value='slip'>
+          <div className='grid grid-cols-1 lg:grid-cols-3 gap-6'>
+            <Card className='lg:col-span-1'>
+              <CardHeader>
+                <CardTitle className='text-base'>Cetak Slip SHU</CardTitle>
+                <CardDescription>
+                  Pilih anggota untuk melihat dan mencetak slip SHU
+                </CardDescription>
+              </CardHeader>
+              <CardContent className='space-y-4'>
+                <div>
+                  <label className='text-sm font-medium text-stone-700 dark:text-stone-300 mb-1.5 block'>
+                    Pilih Anggota
+                  </label>
+                  <Select
+                    value={selectedMember}
+                    onValueChange={setSelectedMember}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {slipMembers.map(m => (
+                        <SelectItem key={m.id} value={m.id}>
+                          {m.id} - {m.nama}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className='pt-2 space-y-2'>
+                  <Button
+                    variant='outline'
+                    className='w-full'
+                    onClick={() =>
+                      alert('Cetak Slip - fitur akan segera tersedia')
+                    }
+                  >
+                    Cetak Slip
+                  </Button>
+                  <Button
+                    variant='outline'
+                    className='w-full'
+                    onClick={() =>
+                      alert('Cetak Massal - fitur akan segera tersedia')
+                    }
+                  >
+                    Cetak Massal
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            <div className='lg:col-span-2'>
+              {currentMember && (
+                <SHUSlipPrint
+                  memberName={currentMember.nama}
+                  memberId={currentMember.id}
+                  jma={currentMember.jma}
+                  jua={currentMember.jua}
+                  totalShu={currentMember.jma + currentMember.jua}
+                  year={selectedYear}
+                />
+              )}
+            </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value='perbandingan'>
+          <SHUComparisonReport />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

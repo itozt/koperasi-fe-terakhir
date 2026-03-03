@@ -1,0 +1,61 @@
+# Dependencies
+node_modules
+.pnpm-store
+
+# Build outputs (akan di-build fresh di container)
+.next
+out
+build
+dist
+
+# Git
+.git
+.gitignore
+
+# IDE & Editor
+.vscode
+.idea
+*.swp
+*.swo
+.DS_Store
+
+# Debug & Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.log
+
+# Testing
+coverage
+.nyc_output
+__tests__
+*.test.ts
+*.test.tsx
+*.spec.ts
+*.spec.tsx
+jest.config.*
+
+# Documentation
+*.md
+!README.md
+docs
+LICENSE
+
+# CI/CD configs (tidak perlu di image)
+.gitlab-ci.yml
+.github
+script.sh
+analyze.sh
+docker-compose*.yml
+Dockerfile*
+
+# Misc
+.husky
+.eslintcache
+.prettierignore
+tsconfig.tsbuildinfo
+
+# Env examples (bukan actual env)
+.env.example
+.env.local.example

@@ -1,0 +1,15 @@
+networks:
+  koperasi-network:
+    external: true
+
+services:
+  koperasi-fe:
+    image: localhost:8001/${CI_PROJECT_NAME_LOWER}:latest
+    container_name: koperasi-fe
+    env_file:
+      - .env
+    ports:
+      - '4700:4700'
+    networks:
+      - koperasi-network
+    restart: always

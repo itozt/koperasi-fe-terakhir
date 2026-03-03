@@ -1,0 +1,107 @@
+'use client';
+
+import { useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import VoluntarySavingTable from './VoluntarySavingTable';
+import VoluntaryDepositForm from './VoluntaryDepositForm';
+import VoluntaryWithdrawForm from './VoluntaryWithdrawForm';
+
+function formatRupiah(amount: number): string {
+  return new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
+
+const summaryData = [
+  {
+    title: 'Total Saldo Seluruh Anggota',
+    value: 387500000,
+    description: 'Akumulasi simpanan sukarela aktif',
+  },
+  {
+    title: 'Setor Bulan Ini',
+    value: 12350000,
+    description: 'Total setoran bulan berjalan',
+  },
+  {
+    title: 'Tarik Bulan Ini',
+    value: 3200000,
+    description: 'Total penarikan bulan berjalan',
+  },
+  {
+    title: 'Anggota Aktif',
+    value: 22,
+    isCurrency: false,
+    suffix: 'orang',
+    description: 'Memiliki saldo simpanan sukarela',
+  },
+];
+
+export default function VoluntarySavingPage() {
+  const [depositFormOpen, setDepositFormOpen] = useState(false);
+  const [withdrawFormOpen, setWithdrawFormOpen] = useState(false);
+
+  return (
+    <div className='space-y-6'>
+      <div className='flex items-center justify-between'>
+        <div>
+          <h1 className='text-2xl font-bold tracking-tight'>
+            Simpanan Sukarela
+          </h1>
+          <p className='text-muted-foreground'>
+            Kelola simpanan sukarela anggota koperasi
+          </p>
+        </div>
+      </div>
+
+      {/* Summary Cards */}
+      <div className='grid gap-4 md:grid-cols-2 lg:grid-cols-4'>
+        {summaryData.map(item => (
+          <Card key={item.title}>
+            <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
+              <CardTitle className='text-sm font-medium'>
+                {item.title}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className='text-2xl font-bold'>
+                {item.isCurrency === false
+                  ? `${item.value} ${item.suffix}`
+                  : formatRupiah(item.value)}
+              </div>
+              <p className='text-xs text-muted-foreground mt-1'>
+                {item.description}
+              </p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Action Buttons */}
+      <div className='flex items-center gap-3'>
+        <Button onClick={() => setDepositFormOpen(true)}>Setoran</Button>
+        <Button variant='secondary' onClick={() => setWithdrawFormOpen(true)}>
+          Penarikan
+        </Button>
+        <Button variant='outline'>Export</Button>
+      </div>
+
+      {/* Table */}
+      <VoluntarySavingTable />
+
+      {/* Dialogs */}
+      <VoluntaryDepositForm
+        open={depositFormOpen}
+        onClose={() => setDepositFormOpen(false)}
+      />
+      <VoluntaryWithdrawForm
+        open={withdrawFormOpen}
+        onClose={() => setWithdrawFormOpen(false)}
+      />
+    </div>
+  );
+}

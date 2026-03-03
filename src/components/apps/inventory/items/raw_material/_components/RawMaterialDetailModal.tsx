@@ -1,0 +1,271 @@
+'use client';
+
+import { Package } from 'lucide-react';
+import React from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { cn } from '@/lib/utils';
+import { useGetItemByPkid } from '@/hooks/inventory/items/item/useGetItemByPkid';
+
+import {
+ Dialog,
+ DialogContent,
+ DialogHeader,
+ DialogTitle,
+} from '@/components/ui/dialog';
+import { Skeleton } from '@/components/ui/skeleton';
+
+import { formatCurrencyDisplay } from '@/helpers/utils/common/sanitazion';
+
+interface RawMaterialDetailModalProps {
+ open: boolean;
+ onOpenChange: (open: boolean) => void;
+ id: number | null;
+}
+
+const InfoItem = ({
+ label,
+ value,
+ isLoading,
+ mono,
+}: {
+ label: string;
+ value: React.ReactNode;
+ isLoading: boolean;
+ mono?: boolean;
+}) => (
+ <div className='flex flex-col gap-1.5'>
+ <span className='text-[10px] font-bold uppercase tracking-wider text-[var(--font-teks-tipis)]'>
+ {label}
+ </span>
+ {isLoading ? (
+ <Skeleton className='h-5 w-3/4' />
+ ) : (
+ <div
+ className={cn(
+ 'text-sm font-semibold text-[var(--font-teks-tebal)]',
+ mono && 'font-mono',
+ )}
+ >
+ {value || '-'}
+ </div>
+ )}
+ </div>
+);
+
+const SectionHeader = ({ title }: { title: string }) => (
+ <div className='flex items-center gap-3'>
+ <div className='h-4 w-1 rounded-full bg-[var(--add-save-button)]' />
+ <h3 className='font-bold text-[var(--font-teks-tebal)] whitespace-nowrap'>
+ {title}
+ </h3>
+ <div className='h-px w-full bg-[var(--background-tabel)]' />
+ </div>
+);
+
+const RawMaterialDetailModal: React.FC<RawMaterialDetailModalProps> = ({
+ open,
+ onOpenChange,
+ id,
+}) => {
+ const { t } = useTranslation();
+ // Only fetch when modal is open AND id is valid (not null/undefined/0)
+ const shouldFetch = open && !!id && Number(id) > 0;
+ const { data, isLoading, refetch } = useGetItemByPkid(id || 0, shouldFetch);
+
+ // Refetch whenever id changes and modal is open
+ React.useEffect(() => {
+ if (shouldFetch) {
+ refetch();
+ }
+ }, [id, open, shouldFetch, refetch]);
+
+ const handleOpenChange = (newOpen: boolean) => {
+ onOpenChange(newOpen);
+ };
+
+ const formatPrice = (
+ price: number | null | undefined,
+ currencyCode?: string,
+ ): React.ReactNode => {
+ if (price === null || price === undefined || isNaN(Number(price)))
+ return '-';
+ return formatCurrencyDisplay(
+ Number(price),
+ currencyCode || data?.currency?.code || data?.currency_code || 'IDR',
+ );
+ };
+
+ const getStatusBadge = (status: boolean | null | undefined) => {
+ if (status === null || status === undefined) return null;
+ return (
+ <div
+ className={cn(
+ 'flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider shadow-sm',
+ status
+ ? 'bg-green-100 text-green-700 border border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800'
+ : 'bg-red-100 text-red-700 border border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800',
+ )}
+ >
+ <div
+ className={cn(
+ 'h-1.5 w-1.5 rounded-full',
+ status ? 'bg-green-500' : 'bg-red-500',
+ )}
+ />
+ {status ? t('active') : t('inactive')}
+ </div>
+ );
+ };
+
+ return (
+ <Dialog open={open} onOpenChange={handleOpenChange}>
+ <DialogContent className='flex max-h-[85vh] w-full max-w-4xl flex-col gap-0 overflow-hidden p-0 border-none bg-transparent shadow-none'>
+ <div className='flex flex-col flex-1 overflow-hidden bg-[var(--color-background-panel)] rounded-2xl shadow-2xl border border-[var(--garis-tabel-stroke-button)]'>
+ {/* Header */}
+ <DialogHeader className='shrink-0 border-b border-[var(--garis-tabel-stroke-button)] bg-[var(--background-tabel)] px-8 py-6 dark:border-[var(--garis-tabel-stroke-button)] dark:bg-[var(--color-background-panel)]'>
+ <div className='flex items-center gap-5'>
+ <div className='flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--add-save-button)]/10 border border-[var(--add-save-button)]/20 text-[var(--add-save-button)] shadow-sm'>
+ <Package className='h-8 w-8' />
+ </div>
+ <div className='flex flex-1 flex-col gap-1'>
+ <div className='flex items-center justify-between'>
+ <DialogTitle className='text-2xl font-bold text-[var(--font-teks-tebal)] tracking-tight'>
+ {t('raw_material_detail_title')}
+ </DialogTitle>
+ {getStatusBadge(data?.status)}
+ </div>
+ <div className='text-sm font-mono font-medium text-[var(--font-teks-tipis)]'>
+ {isLoading ? (
+ <Skeleton className='h-4 w-48' />
+ ) : (
+ data?.code || data?.pkid || '-'
+ )}
+ </div>
+ </div>
+ </div>
+ </DialogHeader>
+
+ {/* Scrollable Content */}
+ <div className='flex-1 overflow-y-auto bg-white p-8 dark:bg-[var(--color-background-panel)] custom-scrollbar'>
+ <div className='flex flex-col gap-10'>
+ {/* General Information */}
+ <div className='flex flex-col gap-6'>
+ <SectionHeader title={t('raw_material_detail_general')} />
+ <div className='grid grid-cols-2 gap-x-8 gap-y-6 md:grid-cols-3 lg:grid-cols-4 px-4'>
+ <InfoItem
+ label={t('raw_material_col_name')}
+ value={data?.name}
+ isLoading={isLoading}
+ />
+ <InfoItem
+ label={t('raw_material_sku')}
+ value={data?.sku}
+ isLoading={isLoading}
+ />
+ <InfoItem
+ label={t('raw_material_barcode')}
+ value={data?.barcode}
+ mono
+ isLoading={isLoading}
+ />
+ <InfoItem
+ label={t('raw_material_weight')}
+ value={
+ data?.weight !== null &&
+ data?.weight !== undefined &&
+ !isNaN(Number(data.weight))
+ ? `${data.weight} kg`
+ : '-'
+ }
+ isLoading={isLoading}
+ />
+ <InfoItem
+ label={t('raw_material_dimensions')}
+ value={
+ data?.dimensions !== null &&
+ data?.dimensions !== undefined
+ ? data.dimensions
+ : '-'
+ }
+ isLoading={isLoading}
+ />
+ <InfoItem
+ label={t('category')}
+ value={
+ data?.item_category?.name ||
+ data?.item_category_pkid ||
+ '-'
+ }
+ isLoading={isLoading}
+ />
+ <InfoItem
+ label={t('raw_material_col_unit')}
+ value={
+ data?.unit?.name ||
+ data?.unit?.code ||
+ data?.unit_pkid ||
+ '-'
+ }
+ isLoading={isLoading}
+ />
+ </div>
+ </div>
+
+ {/* Pricing & Tax */}
+ <div className='flex flex-col gap-6'>
+ <SectionHeader title={t('raw_material_pricing')} />
+ <div className='grid grid-cols-2 gap-x-8 gap-y-6 md:grid-cols-3 px-4'>
+ <InfoItem
+ label={t('raw_material_purchase_price_placeholder')}
+ value={formatPrice(
+ data?.purchase_price,
+ data?.currency?.code,
+ )}
+ isLoading={isLoading}
+ />
+ <InfoItem
+ label={t('raw_material_selling_price_placeholder')}
+ value={formatPrice(
+ data?.selling_price,
+ data?.currency?.code,
+ )}
+ isLoading={isLoading}
+ />
+ <InfoItem
+ label={t('raw_material_currency')}
+ value={data?.currency?.code || data?.currency_code || '-'}
+ isLoading={isLoading}
+ />
+ <InfoItem
+ label={t('raw_material_tax')}
+ value={
+ data?.tax?.name
+ ? `${data.tax.name} (${data.tax.rate}%)`
+ : data?.tax_pkid || '-'
+ }
+ isLoading={isLoading}
+ />
+ </div>
+ </div>
+
+ {/* Description */}
+ <div className='flex flex-col gap-6'>
+ <SectionHeader title={t('raw_material_col_description')} />
+ <div className='px-4 leading-relaxed text-[var(--font-teks-standar)] text-sm font-medium whitespace-pre-wrap'>
+ {isLoading ? (
+ <Skeleton className='h-20 w-full' />
+ ) : (
+ data?.description || t('no_description')
+ )}
+ </div>
+ </div>
+ </div>
+ </div>
+ </div>
+ </DialogContent>
+ </Dialog>
+ );
+};
+
+export default RawMaterialDetailModal;

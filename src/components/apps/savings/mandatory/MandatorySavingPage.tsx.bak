@@ -1,0 +1,109 @@
+'use client';
+
+import { useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import MandatorySavingTable from './MandatorySavingTable';
+import MandatoryDepositForm from './MandatoryDepositForm';
+import MandatoryBatchDeposit from './MandatoryBatchDeposit';
+
+function formatRupiah(amount: number): string {
+  return new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
+
+const summaryData = [
+  {
+    title: 'Total Terkumpul',
+    value: 245800000,
+    description: 'Simpanan wajib seluruh anggota',
+  },
+  {
+    title: 'Anggota Lunas',
+    value: 18,
+    isCurrency: false,
+    suffix: 'orang',
+    description: 'Tidak memiliki tunggakan',
+  },
+  {
+    title: 'Jumlah Tunggakan',
+    value: 7,
+    isCurrency: false,
+    suffix: 'anggota',
+    description: 'Memiliki tunggakan pembayaran',
+  },
+  {
+    title: 'Total Tunggakan',
+    value: 4200000,
+    description: 'Nominal tunggakan yang belum dibayar',
+  },
+];
+
+export default function MandatorySavingPage() {
+  const [depositFormOpen, setDepositFormOpen] = useState(false);
+  const [batchDepositOpen, setBatchDepositOpen] = useState(false);
+
+  return (
+    <div className='space-y-6'>
+      <div className='flex items-center justify-between'>
+        <div>
+          <h1 className='text-2xl font-bold tracking-tight'>Simpanan Wajib</h1>
+          <p className='text-muted-foreground'>
+            Kelola simpanan wajib bulanan seluruh anggota koperasi
+          </p>
+        </div>
+      </div>
+
+      {/* Summary Cards */}
+      <div className='grid gap-4 md:grid-cols-2 lg:grid-cols-4'>
+        {summaryData.map(item => (
+          <Card key={item.title}>
+            <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
+              <CardTitle className='text-sm font-medium'>
+                {item.title}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className='text-2xl font-bold'>
+                {item.isCurrency === false
+                  ? `${item.value} ${item.suffix}`
+                  : formatRupiah(item.value)}
+              </div>
+              <p className='text-xs text-muted-foreground mt-1'>
+                {item.description}
+              </p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Action Buttons */}
+      <div className='flex items-center gap-3'>
+        <Button onClick={() => setDepositFormOpen(true)}>
+          Setoran Individual
+        </Button>
+        <Button variant='secondary' onClick={() => setBatchDepositOpen(true)}>
+          Setoran Massal
+        </Button>
+        <Button variant='outline'>Export</Button>
+      </div>
+
+      {/* Table */}
+      <MandatorySavingTable />
+
+      {/* Dialogs */}
+      <MandatoryDepositForm
+        open={depositFormOpen}
+        onClose={() => setDepositFormOpen(false)}
+      />
+      <MandatoryBatchDeposit
+        open={batchDepositOpen}
+        onClose={() => setBatchDepositOpen(false)}
+      />
+    </div>
+  );
+}

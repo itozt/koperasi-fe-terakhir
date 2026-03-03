@@ -1,0 +1,42 @@
+export const CUSTOMER_SEED_DATA = [
+  {
+    id: 1,
+    code: 'CUST-001',
+    name: 'PT Maju Jaya',
+    email: 'contact@majujaya.com',
+    phone: '021-1234567',
+    address: 'Jl. Sudirman No. 1, Jakarta',
+  },
+  {
+    id: 2,
+    code: 'CUST-002',
+    name: 'CV Sejahtera Abadi',
+    email: 'info@sejahtera.com',
+    phone: '021-7654321',
+    address: 'Jl. Thamrin No. 2, Jakarta',
+  },
+  {
+    id: 3,
+    code: 'CUST-003',
+    name: 'Budi Santoso',
+    email: 'budi@gmail.com',
+    phone: '08123456789',
+    address: 'Jl. Melati No. 3, Bandung',
+  },
+  {
+    id: 4,
+    code: 'CUST-004',
+    name: 'Toko Makmur Sentosa',
+    email: 'admin@makmur.com',
+    phone: '031-1234567',
+    address: 'Jl. Pemuda No. 4, Surabaya',
+  },
+  {
+    id: 5,
+    code: 'CUST-005',
+    name: 'Koperasi Warga',
+    email: 'koperasi@warga.com',
+    phone: '0274-123456',
+    address: 'Jl. Malioboro No. 5, Yogyakarta',
+  },
+];

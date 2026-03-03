@@ -1,0 +1,116 @@
+stages:
+  - prepare
+  - build
+  - deploy
+
+variables:
+  DOCKER_BUILDKIT: '1'
+  COMPOSE_DOCKER_CLI_BUILD: '1'
+
+before_script:
+  - echo "Running $CI_JOB_STAGE stage for $CI_PROJECT_NAME"
+  - git config --global --add safe.directory /var/www/${CI_PROJECT_NAME}
+
+# ==========================================
+# Sonar Analysis - runs in parallel, non-blocking
+# ==========================================
+sonar_check:
+  stage: build
+  needs: []
+  image: localhost:8001/sonar
+  before_script:
+    - echo "Starting SonarQube analysis for $CI_PROJECT_NAME"
+  script:
+    - |
+      sonar-scanner \
+        -Dsonar.projectKey=${CI_PROJECT_NAME} \
+        -Dsonar.projectName=${CI_PROJECT_NAME} \
+        -Dsonar.projectVersion=${CI_COMMIT_SHORT_SHA} \
+        -Dsonar.host.url=${SONAR_HOST_URL} \
+        -Dsonar.token=${SONAR_TOKEN} \
+        -Dsonar.sources=. \
+        -Dsonar.sourceEncoding=UTF-8 \
+        -Dsonar.exclusions="**/*_test.go,**/vendor/**,**/*.pb.go,**/mock_*.go,**/node_modules/**,.next/**" \
+        -Dsonar.qualitygate.wait=false \
+        -Dsonar.scm.disabled=true
+  cache:
+    key: 'sonar-cache-${CI_PROJECT_ID}'
+    paths:
+      - .sonar/cache
+      - .scannerwork
+    policy: pull-push
+  tags:
+    - docker
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: on_success
+  allow_failure: true
+  timeout: 5m
+
+# ==========================================
+# Pull Code - prepare source on build server
+# ==========================================
+pull_code:
+  stage: prepare
+  script:
+    - chmod +x script.sh
+    - ./script.sh
+  tags:
+    - pull
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main"'
+      when: on_success
+  timeout: 2m
+
+# ==========================================
+# Build Docker Image - with BuildKit caching
+# ==========================================
+build:
+  stage: build
+  script:
+    - chmod +x script.sh
+    - ./script.sh
+  tags:
+    - build
+  needs:
+    - job: pull_code
+      artifacts: false
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: on_success
+  timeout: 10m
+
+# ==========================================
+# Deploy Application
+# ==========================================
+deploy:
+  stage: deploy
+  script:
+    - chmod +x script.sh
+    - ./script.sh
+  tags:
+    - deploy
+  needs:
+    - job: build
+      artifacts: false
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: on_success
+  timeout: 3m
+
+# ==========================================
+# Cleanup - manual, non-blocking
+# ==========================================
+cleanup:
+  stage: deploy
+  script:
+    - echo "Cleaning up old images..."
+    - docker image prune -f --filter "until=24h"
+    - docker container prune -f
+  tags:
+    - deploy
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: manual
+  allow_failure: true
+  timeout: 2m
